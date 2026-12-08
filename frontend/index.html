@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>识诈·守护 — 老年人AI反诈助手</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #F4F6F9; color: #111827; max-width: 460px; margin: 0 auto; min-height: 100vh;
+    padding-bottom: 28px;
+  }
+  header {
+    background: #1B365D; color: #FFF; padding: 18px 18px 16px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  header h1 { font-size: 22px; }
+  .pill { font-size: 13px; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 14px; }
+  main { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .hint-card { background: #EFF6FF; border: 1.5px solid #BFDBFE; border-radius: 12px; padding: 14px; font-size: 17px; line-height: 1.5; color: #1E3A8A; }
+  textarea {
+    width: 100%; min-height: 110px; font-size: 18px; line-height: 1.5; padding: 12px;
+    border-radius: 12px; border: 2px solid #CBD5E1; background: #FFF;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button {
+    border: none; border-radius: 12px; padding: 15px 12px; font-size: 18px; font-weight: 700; cursor: pointer;
+  }
+  .btn-primary { background: #1D4ED8; color: #FFF; width: 100%; font-size: 20px; }
+  .btn-img { background: #0F766E; color: #FFF; }
+  .btn-demo { background: #FFF; color: #1B365D; border: 2px solid #CBD5E1; font-size: 15px; padding: 10px; }
+  .samples { display: flex; flex-wrap: wrap; gap: 8px; }
+  .result { display: none; border-radius: 14px; overflow: hidden; border: 2.5px solid #CBD5E1; background: #FFF; }
+  .res-head { padding: 16px; color: #FFF; }
+  .bg-high { background: #B91C1C; }
+  .bg-medium { background: #D97706; }
+  .bg-low { background: #15803D; }
+  .res-head h2 { font-size: 22px; margin-bottom: 4px; }
+  .res-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 18px; line-height: 1.55; }
+  .tts-btn { background: #15803D; color: #FFF; width: 100%; font-size: 19px; padding: 13px; }
+  .case-box { background: #EFF6FF; border-left: 4px solid #1D4ED8; padding: 11px 12px; border-radius: 6px; font-size: 16px; color: #1E3A8A; }
+  .fam-box { background: #FEF2F2; border: 1.5px solid #FCA5A5; padding: 12px; border-radius: 10px; font-size: 16px; color: #991B1B; }
+  .call-btn { display: block; text-align: center; background: #B91C1C; color: #FFF; text-decoration: none; padding: 14px; border-radius: 12px; font-size: 20px; font-weight: 800; }
+  .disc { font-size: 13px; color: #6B7280; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>识诈·守护</h1>
+  <span class="pill">适老特大字版</span>
+</header>
+<main>
+  <div class="hint-card">收到陌生短信、微信链接或电话拿不准时，拍照上传或粘贴文字，马上给您大白话查真假。</div>
+
+  <div class="samples">
+    <button class="btn-demo" onclick="fillDemo(0)">样例1：百万保障扣费</button>
+    <button class="btn-demo" onclick="fillDemo(1)">样例2：免费领鸡蛋讲座</button>
+    <button class="btn-demo" onclick="fillDemo(2)">样例3：正规银行到账</button>
+  </div>
+
+  <textarea id="txt" placeholder="在这里粘贴可疑短信/聊天文字，或点击下方按钮上传截图…"></textarea>
+
+  <div class="btn-row">
+    <button class="btn-img" onclick="document.getElementById('fileIn').click()">上传聊天截图</button>
+    <button class="btn-primary" onclick="submitText()">帮我查真假</button>
+  </div>
+  <input id="fileIn" type="file" accept="image/*" style="display:none" onchange="uploadImg(this)">
+
+  <div id="resultBox" class="result">
+    <div id="resHead" class="res-head">
+      <h2 id="resTitle"></h2>
+      <div id="resSub" style="font-size:15px;opacity:0.95;"></div>
+    </div>
+    <div class="res-body">
+      <button class="tts-btn" onclick="speakPlain()">点我听语音说明（慢速播报）</button>
+      <div id="plainMsg" style="font-weight:700;"></div>
+      <ul id="reasonList" style="padding-left:22px;"></ul>
+      <div id="caseArea"></div>
+      <div id="famArea"></div>
+      <a class="call-btn" href="tel:96110">紧急求助：一键拨打 96110</a>
+      <div id="discText" class="disc"></div>
+    </div>
+  </div>
+</main>
+<script>
+const DEMOS = [
+  "张阿姨您好，您微信里的百万保障今天中午12点到期，不取消每月自动扣费2000元！请赶紧点 http://wx-baozhang-cancel88.top 下载银联云会议打开屏幕共享，把卡里的钱转到安全核验账户。",
+  "社区通知：本周六早上8点在锦江酒店大厅免费领鸡蛋一提，还有老专家免费讲心脑血管保健课，现场购买理疗仪享受补贴价。",
+  "【建设银行】您尾号4821的储蓄卡11月15日收入养老金3850.00元，活期余额16420.50元。[95533]"
+];
+let lastPlain = "";
+function fillDemo(i) { document.getElementById("txt").value = DEMOS[i]; }
+
+async function submitText() {
+  const text = document.getElementById("txt").value.trim();
+  if (!text) return alert("请先输入或选择一个样例内容");
+  try {
+    const r = await fetch("/api/analyze/text", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({text})
+    });
+    if (!r.ok) throw new Error("接口未启动");
+    renderResult(await r.json());
+  } catch (e) {
+    alert("本地后端未启动，请先运行 uvicorn backend.main:app 后刷新页面。");
+  }
+}
+
+async function uploadImg(el) {
+  if (!el.files.length) return;
+  const fd = new FormData();
+  fd.append("file", el.files[0]);
+  try {
+    const r = await fetch("/api/analyze/image", {method: "POST", body: fd});
+    const data = await r.json();
+    if (!r.ok) return alert(data.detail || "截图解析失败");
+    renderResult(data);
+  } catch (e) { alert("请先启动 FastAPI 后端并配置 DASHSCOPE_API_KEY"); }
+}
+
+function renderResult(data) {
+  const v = data.verdict;
+  const box = document.getElementById("resultBox");
+  const head = document.getElementById("resHead");
+  head.className = "res-head bg-" + v.risk_level;
+  const titleMap = {high: "高风险！千万别转钱", medium: "需谨慎核实（黄色提醒）", low: "暂未见诈骗特征（安心）"};
+  document.getElementById("resTitle").textContent = titleMap[v.risk_level];
+  document.getElementById("resSub").textContent = "判断类型：" + v.fraud_type + " · 耗时 " + data.latency_ms + "ms";
+  document.getElementById("plainMsg").textContent = v.plain_message;
+  lastPlain = titleMap[v.risk_level] + "。" + v.plain_message;
+
+  const ul = document.getElementById("reasonList");
+  ul.innerHTML = "";
+  v.reasons.forEach(r => { const li = document.createElement("li"); li.textContent = r; ul.appendChild(li); });
+
+  const ca = document.getElementById("caseArea");
+  ca.innerHTML = "";
+  (data.cited_cases || []).forEach(c => {
+    ca.innerHTML += `<div class="case-box"><b>公安相似案例 [${c.case_id}]</b>（${c.source}）：${c.summary}</div>`;
+  });
+
+  const fa = document.getElementById("famArea");
+  if (data.family_alert) {
+    fa.innerHTML = `<div class="fam-box"><b>已自动提醒守护人：${data.family_alert.guardian}</b><br>${data.family_alert.summary}</div>`;
+  } else { fa.innerHTML = ""; }
+  document.getElementById("discText").textContent = v.disclaimer;
+  box.style.display = "block";
+}
+
+function speakPlain() {
+  if (!lastPlain) return;
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(lastPlain);
+    u.lang = "zh-CN"; u.rate = 0.85;
+    window.speechSynthesis.speak(u);
+  }
+}
+</script>
+</body>
+</html>
