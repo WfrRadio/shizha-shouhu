@@ -2,7 +2,7 @@
 
 《专创融合》课程小组项目原型代码：面向老年人的可解释多模态 AI 反诈助手。
 
-小组成员：王傅锐（组长）、徐剑、马健菠、张宏瑞、朱旨聪、夏润东
+人工智能学院 人工智能2502（任课教师：张基）｜小组成员：王傅锐（组长）、徐剑、马健菠、张宏瑞、朱旨聪、夏润东
 
 ## 项目简介
 
@@ -43,7 +43,7 @@ uvicorn backend.main:app --host 0.0.0.0 --port 8000
 
 ## 已有开源资源与数据致谢
 
-- 大模型与多模态接口：阿里云百炼 `qwen-plus`、`qwen-vl-plus`、`text-embedding-v3`、`paraformer-v2`（对比评测使用 `DeepSeek-V3`）
+- 大模型与多模态接口：阿里云百炼 `qwen-plus`、`qwen-vl-plus`、`text-embedding-v3`、`paraformer-v2`（对比评测使用 `DeepSeek-R1`）
 - 公开语料与案情参考：
   - CCL23-Eval 任务 6：电信网络诈骗案件分类公开案情语料（CCL 2023）
   - TeleAntiFraud-28k：语音-文本慢思考电信诈骗数据集（arXiv:2503.24115）
